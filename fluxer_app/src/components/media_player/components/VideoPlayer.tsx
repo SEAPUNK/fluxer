@@ -236,12 +236,8 @@ export const VideoPlayer = observer(function VideoPlayer({
 	}, [endSeeking]);
 
 	const handleVideoClick = useCallback(() => {
-		if (isMobile) {
-			showControls();
-		} else {
-			toggle();
-		}
-	}, [isMobile, showControls, toggle]);
+		if (!isMobile) toggle();
+	}, [isMobile, toggle]);
 
 	const isSmall = containerWidth < VIDEO_BREAKPOINTS.SMALL;
 	const isMedium = containerWidth < VIDEO_BREAKPOINTS.MEDIUM;
