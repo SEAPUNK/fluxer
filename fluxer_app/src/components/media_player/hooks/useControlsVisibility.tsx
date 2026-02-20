@@ -17,7 +17,9 @@
  * along with Fluxer. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import {useCallback, useRef, useState} from 'react';
+import {useCallback, useRef, useState, useMemo} from 'react';
+
+const MOUSE_ACTIVITY_DELAY = 1000;
 
 interface UseControlsVisibilityOptions {
 	autohideDelay?: number;
@@ -41,10 +43,22 @@ export interface UseControlsVisibilityReturn {
 export function useControlsVisibility(options: UseControlsVisibilityOptions = {}): UseControlsVisibilityReturn {
 	const {disabled = false, isPlaying = false, isInteracting = false} = options;
 
-	const [controlsVisible, setControlsVisible] = useState(true);
-	const isHoveredRef = useRef(false);
+	const [controlsVisible, setControlsVisible] = useState(false);
+  const [hasRecentMouseActivity, setHasRecentMouseActivity] = useState(true);
+  // TODO: better type for timers that's not `any`
+  const mouseActivityTimerRef = useRef<any>(undefined);
 
-	const shouldShowControls = disabled || !isPlaying || isHoveredRef.current || isInteracting;
+	const shouldShowControls = useMemo(() => {
+    return disabled || !isPlaying || hasRecentMouseActivity || isInteracting;
+  }, [disabled, isPlaying, hasRecentMouseActivity, isInteracting]);
+
+  const onMouseActivity = useCallback(() => {
+    setHasRecentMouseActivity(true);
+    clearTimeout(mouseActivityTimerRef.current);
+    mouseActivityTimerRef.current = setTimeout(() => {
+      setHasRecentMouseActivity(false);
+    }, MOUSE_ACTIVITY_DELAY);
+  }, []);
 
 	const showControls = useCallback(() => {
 		setControlsVisible(true);
@@ -55,30 +69,20 @@ export function useControlsVisibility(options: UseControlsVisibilityOptions = {}
 	}, []);
 
 	const handleMouseMove = useCallback(() => {
-		if (!controlsVisible) {
-			setControlsVisible(true);
-		}
-	}, [controlsVisible]);
+		onMouseActivity();
+	}, []);
 
 	const handleMouseEnter = useCallback(() => {
-		isHoveredRef.current = true;
-		setControlsVisible(true);
+		onMouseActivity();
 	}, []);
 
 	const handleMouseLeave = useCallback(() => {
-		isHoveredRef.current = false;
-		if (isPlaying && !isInteracting) {
-			setControlsVisible(false);
-		}
-	}, [isPlaying, isInteracting]);
+		onMouseActivity();
+	}, []);
 
 	const handleTouchStart = useCallback(() => {
-		if (isPlaying && !isInteracting) {
-			setControlsVisible((prev) => !prev);
-		} else {
-			setControlsVisible(true);
-		}
-	}, [isPlaying, isInteracting]);
+		onMouseActivity();
+	}, []);
 
 	const finalVisible = shouldShowControls || controlsVisible;
 
